@@ -25,7 +25,17 @@ jobs:
           done
           curl -fsS --max-time 8 https://interior-kazan.ru/season.js | grep -F 'window.NEW_YEAR = true' || true
           echo REGISTRY_STATE
-          timeout 12 whois -h whois.tcinet.ru interior-kazan.ru | grep -Ei '^(domain:|nserver:|state:|registrar:|created:|% No entries found|% Quota)' || true
+          python3 - <<'PY'
+          import socket
+          try:
+              with socket.create_connection(('whois.tcinet.ru',43),timeout=7) as s:
+                  s.sendall(b'interior-kazan.ru\r\n')
+                  for line in s.makefile('r',encoding='utf-8',errors='replace'):
+                      if line.lower().startswith(('domain:', 'nserver:', 'state:', 'registrar:', 'created:', '% no entries found', '% quota')):
+                          print(line.strip())
+          except OSError as err:
+              print('Registry query unavailable:',err)
+          PY
           echo DIRECT_PAGES_TEST
           curl --resolve interior-kazan.ru:80:185.199.108.153 --max-time 10 -sS -o site.html -w "HTTP %{http_code} %{redirect_url}\\n" http://interior-kazan.ru/ || true
           grep -Fo 'assets/journal.js?v=winter7' site.html || true
