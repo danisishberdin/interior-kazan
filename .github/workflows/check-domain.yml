@@ -42,3 +42,15 @@ jobs:
           curl --resolve interior-kazan.ru:80:185.199.108.153 --max-time 10 -fsS http://interior-kazan.ru/season.js | grep -F 'window.NEW_YEAR = true' || true
           curl --resolve interior-kazan.ru:443:185.199.108.153 --max-time 10 -fsS https://interior-kazan.ru/season.js | grep -F 'window.NEW_YEAR = true' || true
           echo END_SITE_CHECK
+      - name: Confirm the public preview serves the approved winter release over HTTPS
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo BEGIN_PREVIEW
+          base=https://danisishberdin.github.io/demos/interer/
+          for item in '?v=53-62d703d' 'season.js' 'assets/journal.js?v=winter7' 'assets/winter.js?v=8' 'assets/journal.css?v=gallery49' 'media/winter/edition/fit0.jpg'; do
+            curl --fail --silent --show-error --max-time 15 -o "$RUNNER_TEMP/preview" -w "$item %{http_code} %{content_type} %{size_download}\\n" "$base$item"
+            sha=$(git hash-object "$RUNNER_TEMP/preview")
+            echo "$sha"
+          done
+          echo END_PREVIEW
