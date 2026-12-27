@@ -24,4 +24,11 @@ jobs:
             curl -IsS --max-time 8 "https://$host/" | grep -Ei '^HTTP/|^location:|^server:' || true
           done
           curl -fsS --max-time 8 https://interior-kazan.ru/season.js | grep -F 'window.NEW_YEAR = true' || true
+          echo REGISTRY_STATE
+          timeout 12 whois -h whois.tcinet.ru interior-kazan.ru | grep -Ei '^(domain:|nserver:|state:|registrar:|created:|% No entries found|% Quota)' || true
+          echo DIRECT_PAGES_TEST
+          curl --resolve interior-kazan.ru:80:185.199.108.153 --max-time 10 -sS -o site.html -w "HTTP %{http_code} %{redirect_url}\\n" http://interior-kazan.ru/ || true
+          grep -Fo 'assets/journal.js?v=winter7' site.html || true
+          curl --resolve interior-kazan.ru:80:185.199.108.153 --max-time 10 -fsS http://interior-kazan.ru/season.js | grep -F 'window.NEW_YEAR = true' || true
+          curl --resolve interior-kazan.ru:443:185.199.108.153 --max-time 10 -fsS https://interior-kazan.ru/season.js | grep -F 'window.NEW_YEAR = true' || true
           echo END_SITE_CHECK
