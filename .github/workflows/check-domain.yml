@@ -1,0 +1,27 @@
+name: Check interior-kazan.ru publication
+on:
+  push:
+    branches: [checks/interior-kazan-dns]
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify public DNS delegation and Pages endpoint
+        shell: bash
+        run: |
+          echo BEGIN_SITE_CHECK
+          for q in 'interior-kazan.ru NS' 'interior-kazan.ru A' 'www.interior-kazan.ru CNAME' 'interior-kazan.ru AAAA'; do
+            echo "Lookup: $q"
+            dig +tries=1 +time=3 +noall +comments +answer +authority $q || true
+          done
+          for zone in interior-kazan.ru www.interior-kazan.ru; do
+            dig +tries=1 +time=3 +noall +comments +answer +authority @ns1.reg.ru "$zone" A || true
+          done
+          dig +tries=1 +time=3 +noall +comments +answer +authority @a.dns.ripn.net interior-kazan.ru NS || true
+          for host in interior-kazan.ru www.interior-kazan.ru; do
+            curl -IsS --max-time 8 "https://$host/" | grep -Ei '^HTTP/|^location:|^server:' || true
+          done
+          curl -fsS --max-time 8 https://interior-kazan.ru/season.js | grep -F 'window.NEW_YEAR = true' || true
+          echo END_SITE_CHECK
