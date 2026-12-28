@@ -52,14 +52,15 @@ function button(parent,name,html,fn,cls=''){
 }
 const families=['contemporary minimalism hitech constructivism loft industrial steampunk','classic neoclassic victorian empire baroque rococo artnouveau artdeco','eco japandi wabisabi scandi biophilic chalet country provence','boho bohochic ethnic moroccan mediterranean colonial tropical','fusion vintage retro midcentury']
 catalog.project={}
-for(const [id,name,count] of [
+for(const [id,name,count,cover=1] of [
+ ['q1','Офис',9,6],
  ['q2','Дизайн-проект офиса',9],
  ['q3','Офис на шесть рабочих мест',15],
  ['q4','Реставрация дома',4],
  ['q5','Студия',6]
 ]){
  const photos=Array.from({length:count},(_,i)=>'img/'+id+'-'+pad(i+1)+'.jpg')
- catalog.project[id]={name,caption:'2026',photos,thumb:photos[0]}
+ catalog.project[id]={name,caption:'2026',photos,thumb:photos[cover-1]}
 }
 catalog.project.q3.description=`<h2>От входа до рабочего места</h2><p>У входа посетителей встречает стойка с отделкой под дерево. Рядом можно присесть и дождаться встречи. Шесть рабочих мест расположены слева вдоль окон, а справа собраны шесть экспозиций с образцами отделки.</p><p>Светлая минеральная штукатурка объединяет стены и колонны. На её фоне особенно заметна фактура тёмного натурального камня. Для пола выбрали коммерческий линолеум, чтобы приглушить звук шагов.</p>`
 function roomBackground(selector,rooms){
