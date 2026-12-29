@@ -1,0 +1,36 @@
+/* One icon, with the same hit area and baseline as the audio and bookmark controls. */
+#seasonSwitch {
+  flex: none;
+  position: relative;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  color: #fffaf0;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+#seasonSwitch[hidden] { display: none }
+#seasonSwitch + .libraryButton { margin-left: 4px }
+#seasonSwitch svg { width: 28px; height: 28px }
+#seasonSwitch .crystals { opacity: 0; transform-origin: center; transform: scale(.65) }
+#seasonSwitch[aria-checked=true] { color: #f3d09a }
+#seasonSwitch[aria-checked=true] .crystals { opacity: 1; transform: scale(1) }
+#seasonSwitch:focus-visible { outline: 2px solid #f3d09a; outline-offset: -2px }
+@media (hover:hover) {
+  #seasonSwitch:hover { color: #ffdda9 }
+  #seasonSwitch:hover svg { transform: rotate(30deg) scale(1.09) }
+}
+@media (prefers-reduced-motion:no-preference) {
+  #seasonSwitch { transition: color .28s }
+  #seasonSwitch svg { transition: transform .48s cubic-bezier(.22,1,.36,1) }
+  #seasonSwitch .crystals { transition: opacity .32s, transform .48s cubic-bezier(.22,1,.36,1) }
+}
+@media (max-width: 470px) {
+  #seasonSwitch + .libraryButton { margin-left: 0 }
+}
+@media (min-width: 361px) and (max-width: 389px) {
+  header .brand { font-size: 28px }
+}
+@media (max-width: 339px) {
+  header :is(.libraryButton,#sound,#menu) { min-width: 38px }
+}

@@ -27,14 +27,15 @@ function createSelection(){
  button(panel.firstChild,'Закрыть',svg('close',22),()=>panel.close())
  const library=button(header,'Моё вдохновение',mark,()=>open(savedView),'libraryButton')
  header.insertBefore(library,header.querySelector('.player'))
+ function showPin(b){
+  const active=saved.has(b.dataset.fileId)
+  b.setAttribute('aria-pressed',String(active))
+  b.title=active?'Убрать из избранного':'Сохранить фотографию'
+  b.setAttribute('aria-label',b.title)
+ }
  function refresh(){
   label(library,'Моё вдохновение · '+saved.size,mark+(saved.size?'<span>'+saved.size+'</span>':''))
-  document.querySelectorAll('.savePhoto').forEach(b=>{
-   const active=saved.has(b.dataset.fileId)
-   b.setAttribute('aria-pressed',String(active))
-   b.title=active?'Убрать из избранного':'Сохранить фотографию'
-   b.setAttribute('aria-label',b.title)
-  })
+  document.querySelectorAll('.savePhoto').forEach(showPin)
  }
  function toggle(path){
   if(!files.has(path))return
@@ -47,7 +48,7 @@ function createSelection(){
   b.onpointerdown=e=>e.stopPropagation()
   return b
  }
- function bind(b,path){b.dataset.fileId=path;refresh()}
+ function bind(b,path){b.dataset.fileId=path;showPin(b)}
  function open(view){
   setMenu(false)
   current.suspend()

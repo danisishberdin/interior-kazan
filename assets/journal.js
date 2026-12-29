@@ -959,7 +959,7 @@ function titleFamily(d){
 let route='',homePosition={y:0,pos:0},saving
 history.scrollRestoration='manual'
 function savePosition(){
- const state={y:scrollY,pos:current.pos,photo:current.photo,paused:current.paused,styleKey:route.split('/')[2],questions:[...root.querySelectorAll('#questions details')].map(e=>e.open),details:!!$('.folder details[open]')}
+ const state={season:window.NEW_YEAR,y:scrollY,pos:current.pos,photo:current.photo,paused:current.paused,styleKey:route.split('/')[2],questions:[...root.querySelectorAll('#questions details')].map(e=>e.open),details:!!$('.folder details[open]')}
  if(route==='#/')homePosition=state
  history.replaceState({...state,home:homePosition},'')
 }
@@ -995,9 +995,15 @@ function render(state={},section){
  // order in the last published edition. New links identify the actual file.
  const frameNumber=Number(d?number:(!type||type==='hero')?key:0)
  const linked=selection.resolve(location.hash)
- const requested=state.photo||linked
+ let requested=state.photo||linked
+ // Restore a saved position in the visitor's current edition. Explicit photo
+ // links and favourites still open the original shot in either edition.
+ if(state.season!=null&&state.season!==window.NEW_YEAR){
+  if(!d)requested=catalog.hero[state.pos]
+  else if(type==='style'&&(state.pos===0||requested===coverPath(key)))requested=d.photos[0]
+ }
  if(d&&type==='style'&&!d.winterCover&&
-    (requested===coverPath(key)||linked===coverPath(key)||(!linked&&frameNumber===1))){
+    (requested===coverPath(key)||(!requested&&frameNumber===1))){
   d={...d,winterCover:coverPath(key),photos:[coverPath(key),...d.photos]}
  }
  const photos=d?d.photos:Object.values(heroEditions).find(list=>list.includes(requested))||catalog.hero
@@ -1143,12 +1149,57 @@ reduced.addEventListener('change',()=>{
 const selection=createSelection()
 render(history.state||{})
 
+// The header and audio player survive a season change. Reuse the normal
+// renderer so it also disposes the previous page's observers, videos and snow.
+const seasonSwitch=$('#seasonSwitch')
+seasonSwitch.hidden=false
+function switchSeason(){
+ const line=header.getBoundingClientRect().bottom+24
+ const anchor=[...document.querySelectorAll('#journal > [id], #styles .tile, #contact')]
+  .filter(el=>el.getBoundingClientRect().top<=line).pop()
+ const selector=anchor?.id?'#'+anchor.id:anchor&&'#styles .tile[href="'+anchor.hash+'"]'
+ const top=anchor?.getBoundingClientRect().top
+ const form=$('#estimate form')
+ const color=$('#palette [aria-pressed=true]')?.getAttribute('aria-label')
+ const split=[...root.querySelectorAll('#space select,#space input')].map(el=>el.value)
+ savePosition()
+ setSeason(!window.NEW_YEAR)
+ try{localStorage.setItem(seasonKey,String(window.NEW_YEAR))}catch{}
+ render(history.state)
+ if(form){
+  const next=$('#estimate form')
+  for(const name of ['client','phone'])next.elements[name].value=form.elements[name].value
+  const controls=[...root.querySelectorAll('#space select,#space input')]
+  controls.forEach((el,i)=>el.value=split[i])
+  controls.forEach(el=>el.tagName==='SELECT'?el.onchange():el.oninput())
+  if(color)$('#palette .samples [aria-label="'+color+'"]')?.click()
+ }
+ if(selector){
+  const target=$(selector)||$('#contact')
+  scrollBy(0,target.getBoundingClientRect().top-top)
+  scrollState()
+  savePosition()
+ }
+}
+seasonSwitch.onclick=()=>{
+ if(!document.startViewTransition||reduced.matches)return switchSeason()
+ const transition=document.startViewTransition(()=>{
+  switchSeason()
+  const img=current.frame.querySelector('img.current')
+  if(img&&img.getBoundingClientRect().bottom>0){
+   return Promise.race([img.decode().catch(()=>{}),new Promise(resolve=>setTimeout(resolve,350))])
+  }
+ })
+ // A second tap can cancel the visual transition; both choices still apply.
+ transition.ready.catch(()=>{})
+}
+
 function estimate(){
  root.insertAdjacentHTML('beforeend',`<section id="estimate">
  <img ${window.winter?'':'src="media/editorial/japandi-3.jpg"'} loading="lazy" alt="">
  <div><small>Бесплатный замер в Казани</small><h2>Приедем на объект и посчитаем смету</h2>
  <p>Согласуем удобное время, обмерим помещения и обсудим ваши планы. В течение 48 часов подготовим смету. Замер ни к чему не обязывает.</p>
- <div class="estimateLinks"><button type="button">Оставить заявку</button><a href="https://wa.me/79033050054?text=Здравствуйте%21%20Хочу%20договориться%20о%20замере." target="_blank" rel="noopener">Написать в WhatsApp ↗</a></div></div>
+ <div class="estimateLinks"><button type="button">Оставить заявку</button><a href="${$('#salesWhatsApp').href}?text=Здравствуйте%21%20Хочу%20договориться%20о%20замере." target="_blank" rel="noopener">Написать в WhatsApp ↗</a></div></div>
  <dialog aria-labelledby="requestTitle"><button type="button" aria-label="Закрыть">×</button>
  <form><h3 id="requestTitle">Заявка на замер</h3>
  <label>Имя<input name="client" autocomplete="name" maxlength="60" required></label>
@@ -1167,7 +1218,9 @@ function estimate(){
   if(!/^\+?\d{10,15}$/.test(normalized))phone.setCustomValidity('Проверьте номер телефона')
   if(!form.reportValidity())return
   const message='Здравствуйте! Хочу договориться о замере. Меня зовут '+client.value.trim()+'. Мой телефон '+phone.value.trim()
-  window.open('https://t.me/+79033050054?text='+encodeURIComponent(message),'_blank','noopener,noreferrer')
+  const chat=new URL($('#salesTelegram').href)
+  chat.searchParams.set('text',message)
+  window.open(chat.href,'_blank','noopener,noreferrer')
  }
 }
 
